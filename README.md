@@ -7,7 +7,9 @@
 - 3D 대기실·결과·전체 순위·시상식, 경품 돌림판
 - 화면 언어: 한국어 · English · ພາສາລາວ (폰마다 따로 고르기 가능)
 
-**소개 페이지·영상·내려받기:** https://raon-easypaster.github.io/raon-game-heaven/
+**영상:** [① 소개와 설치](https://youtu.be/_gcuCf7jFN4) · [② 사용법](https://youtu.be/Fgo2GEAf4a0)
+
+**소개 페이지·내려받기:** https://raon-easypaster.github.io/raon-game-heaven/
 
 ## 내려받기
 - 맥: [RaonGameHeaven-mac.zip](https://github.com/raon-easypaster/raon-game-heaven/releases/latest/download/RaonGameHeaven-mac.zip)
