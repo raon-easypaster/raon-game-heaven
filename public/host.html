@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>라온 게임 천국 · 진행 화면</title>
+<link rel="stylesheet" href="/host.css">
+<script src="/i18n.js" data-role="host"></script>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">✦</span> 라온 <b>게임 천국</b></div>
+    <div id="status">연결 중…</div>
+  </header>
+  <main id="stage"></main>
+  <footer id="controls"></footer>
+</div>
+<div id="modal" hidden></div>
+<div id="offline">서버와 연결이 끊겼어요 · 다시 연결하는 중…</div>
+<canvas id="fx"></canvas>
+<script src="/shared.js"></script>
+<script src="/common.js"></script>
+<script src="/bgm.js"></script>
+<script src="/host.js"></script>
+<script type="module" src="/scene3d.js"></script>
+</body>
+</html>

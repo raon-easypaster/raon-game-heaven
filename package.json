@@ -1,0 +1,15 @@
+{
+  "name": "raon-game-heaven",
+  "version": "0.1.0",
+  "private": true,
+  "description": "라온 게임 천국 — 큰 화면 + 폰 QR 접속 팀 대항 게임",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "ws": "^8.18.0"
+  }
+}

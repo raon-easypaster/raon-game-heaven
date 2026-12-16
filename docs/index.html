@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라온 게임 천국 — 큰 화면과 폰으로 하는 교회 팀 대항 게임 (무료)</title>
+<meta name="description" content="큰 화면에 진행 화면을 띄우고, 참가자는 폰으로 QR을 찍어 팀 대항 게임을 합니다. 미니게임 64종 · 3D 올림픽 8종 · 성경 퀴즈. 맥·윈도우 무료.">
+<meta property="og:title" content="라온 게임 천국 — 교회 팀 대항 게임 (무료)">
+<meta property="og:description" content="큰 화면 + 폰 QR 접속. 미니게임 64종 · 3D 올림픽 8종 · 성경 퀴즈. 로그인·결제·앱 설치 없음. 맥·윈도우 무료.">
+<meta property="og:image" content="https://raon-easypaster.github.io/raon-game-heaven/img/h_lobby.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d24; --bg2:#131640; --panel:#171a45; --line:#2c3170; --text:#eef0ff; --muted:#a9addb; --gold:#ffcc33; --pink:#ff5fa2; --cyan:#3fd8ff; --green:#3ee08b; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; color:var(--text); font:16px/1.75 'Noto Sans KR','Apple SD Gothic Neo',sans-serif; word-break:keep-all;
+    background: radial-gradient(1200px 700px at 80% -10%, #3a1d6e 0%, transparent 60%), radial-gradient(900px 600px at -10% 30%, #10356b 0%, transparent 60%), var(--bg); }
+  a { color:var(--cyan); }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+  header.top { display:flex; align-items:center; gap:10px; padding:18px 0; }
+  header.top img { width:36px; height:36px; border-radius:9px; }
+  header.top b { font-size:19px; font-weight:900; } header.top b span { color:var(--gold); }
+  header.top nav { margin-left:auto; display:flex; gap:16px; font-size:15px; }
+  header.top nav a { color:var(--muted); text-decoration:none; } header.top nav a:hover { color:var(--gold); }
+  .hero { text-align:center; padding:40px 0 30px; }
+  .hero .kick { display:inline-block; font-size:14px; font-weight:700; color:var(--gold); border:1px solid rgba(255,204,51,.45); padding:4px 14px; border-radius:20px; }
+  .hero h1 { font-size:clamp(38px,7vw,72px); font-weight:900; line-height:1.15; margin:18px 0 10px; letter-spacing:-1px; }
+  .hero h1 span { color:var(--gold); text-shadow:0 0 28px rgba(255,204,51,.55); }
+  .hero p.lead { font-size:clamp(17px,2.4vw,21px); color:#d6d9ff; margin:0 auto; max-width:760px; }
+  .dl { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:28px 0 8px; }
+  .btn { display:inline-flex; flex-direction:column; align-items:center; min-width:230px; padding:14px 24px; border-radius:16px; font-size:19px; font-weight:800; text-decoration:none; color:var(--text); background:var(--panel); border:2px solid var(--line); transition:transform .15s; }
+  .btn small { font-size:13px; font-weight:500; color:var(--muted); }
+  .btn:hover { transform:translateY(-2px); }
+  .btn.main { background:var(--gold); color:#221a00; border-color:var(--gold); box-shadow:0 0 30px rgba(255,204,51,.45); }
+  .btn.main small { color:#5c4a00; }
+  .btn.kakao { background:#fee500; border-color:#fee500; color:#191919; min-width:0; font-size:17px; padding:11px 20px; }
+  #ver { color:var(--muted); font-size:14px; }
+  #mobileNote { display:none; margin:14px auto 0; max-width:560px; background:var(--panel); border:1px dashed var(--line); border-radius:12px; padding:12px 16px; font-size:15px; }
+  #mobileNote button { margin-top:8px; }
+  .hero-shot { margin:34px auto 0; position:relative; max-width:980px; }
+  .hero-shot img.big { width:100%; border-radius:16px; border:2px solid #3a3f8f; box-shadow:0 0 0 1px rgba(255,255,255,.05), 0 30px 80px rgba(0,0,0,.55), 0 0 60px rgba(120,90,255,.25); }
+  .hero-shot img.phone { position:absolute; right:-14px; bottom:-30px; width:20%; border-radius:18px; border:3px solid #2a2f6a; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  section { padding:56px 0 8px; }
+  h2 { font-size:clamp(26px,4vw,36px); font-weight:900; margin:0 0 6px; }
+  h2 .em { color:var(--gold); }
+  p.sub { color:var(--muted); margin:0 0 22px; }
+  .videos { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; }
+  .vcard { background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .vcard video { width:100%; display:block; background:#000; aspect-ratio:16/9; }
+  .vcard .cap { padding:12px 16px; } .vcard .cap b { font-size:18px; } .vcard .cap span { color:var(--muted); font-size:14px; display:block; }
+  .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px 22px; }
+  .card h3 { margin:0 0 6px; font-size:19px; }
+  .card p { margin:0; color:#cfd2f5; font-size:15.5px; }
+  .card .n { font-size:34px; font-weight:900; color:var(--gold); line-height:1; margin-bottom:6px; }
+  .shots { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; } @media (max-width:640px){ .shots { grid-template-columns:1fr; } }
+  .shots figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .shots img { width:100%; display:block; }
+  .shots figcaption { padding:10px 14px; font-size:15px; color:#cfd2f5; }
+  .phones { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+  .phones figure { margin:0; width:150px; text-align:center; font-size:13px; color:var(--muted); }
+  .phones img { width:100%; border-radius:14px; border:2px solid #2a2f6a; }
+  .steps { counter-reset:s; display:grid; gap:12px; }
+  .step { display:flex; gap:14px; align-items:flex-start; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .step::before { counter-increment:s; content:counter(s); flex:none; width:34px; height:34px; border-radius:50%; background:var(--gold); color:#221a00; font-weight:900; display:grid; place-items:center; }
+  .step > div > b { display:block; font-size:17px; } .step span b { color:var(--gold); } .step span { color:#cfd2f5; font-size:15.5px; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tabs button { font:inherit; font-weight:800; font-size:16px; padding:8px 20px; border-radius:30px; border:2px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:var(--gold); border-color:var(--gold); color:#221a00; }
+  .os[hidden] { display:none; }
+  kbd { background:#262a63; border:1px solid #3a3f8f; border-radius:6px; padding:1px 7px; font-size:14px; }
+  .tip { margin-top:12px; font-size:14.5px; color:var(--muted); }
+  .support { text-align:center; border:2px solid rgba(255,204,51,.5); box-shadow:0 0 40px rgba(255,204,51,.12); }
+  .support h3 { font-size:22px; }
+  .acct { margin-top:14px; display:inline-flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; background:#0f1236; padding:12px 18px; border-radius:12px; font-size:17px; }
+  .acct b { color:var(--gold); letter-spacing:.5px; }
+  button.small { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:8px; border:0; background:var(--gold); color:#221a00; cursor:pointer; }
+  footer { padding:50px 0 60px; text-align:center; color:var(--muted); font-size:14px; }
+  footer p { margin:4px 0; }
+  @media (max-width:640px) { header.top nav { display:none; } .hero-shot img.phone { width:26%; right:-6px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="img/icon.png" alt="">
+    <b>라온 <span>게임</span> 천국</b>
+    <nav><a href="#video">영상</a><a href="#features">할 수 있는 것</a><a href="#install">설치 방법</a><a href="#support">후원·문의</a></nav>
+  </header>
+
+  <div class="hero">
+    <span class="kick">교회 수련회 · 주일학교 · 청년부 · 소그룹</span>
+    <h1>큰 화면 하나, 폰 하나로<br><span>팀 대항 게임 천국</span></h1>
+    <p class="lead">TV나 빔프로젝터에 진행 화면을 띄우면, 참가자는 폰 카메라로 QR만 찍고 바로 팀 게임에 들어옵니다. 로그인·결제·앱 설치가 없습니다.</p>
+    <div class="dl" id="dl">
+      <a class="btn main" id="btnMac" href="https://github.com/raon-easypaster/raon-game-heaven/releases/latest/download/RaonGameHeaven-mac.zip">맥용 받기<small>애플 칩 · 인텔 맥</small></a>
+      <a class="btn" id="btnWin" href="https://github.com/raon-easypaster/raon-game-heaven/releases/latest/download/RaonGameHeaven-windows.zip">윈도우용 받기<small>윈도우 10 · 11</small></a>
+    </div>
+    <div id="ver">회원 가입 없이 무료</div>
+    <div id="mobileNote">📱 폰으로 보고 계시네요. 이 프로그램은 <b>맥이나 윈도우 컴퓨터</b>에 설치합니다. 이 페이지 주소를 카톡으로 보내 두었다가 컴퓨터에서 열어 주세요.<br><button class="small" id="copyLink">페이지 주소 복사</button></div>
+    <div class="hero-shot">
+      <img class="big" src="img/h_lobby.jpg" alt="진행 화면 대기실: 참가 QR, 3D 팀 현황, 게임 목록">
+      <img class="phone" src="img/p_lobby.jpg" alt="참가자 폰 화면">
+    </div>
+  </div>
+
+  <section id="video">
+    <h2>영상으로 <span class="em">먼저 보기</span></h2>
+    <p class="sub">소개와 설치 방법, 그리고 실제 진행 방법을 차례로 보여 드립니다.</p>
+    <div class="videos">
+      <div class="vcard"><video controls preload="metadata" poster="video/intro.jpg" src="video/intro.mp4"></video>
+        <div class="cap"><b>① 소개와 설치 방법</b><span id="d1">어떤 프로그램인지, 맥·윈도우에 까는 법</span></div></div>
+      <div class="vcard"><video controls preload="metadata" poster="video/usage.jpg" src="video/usage.mp4"></video>
+        <div class="cap"><b>② 사용법 안내</b><span id="d2">QR 접속부터 게임 · 퀴즈 · 시상식까지</span></div></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>할 수 있는 <span class="em">것</span></h2>
+    <p class="sub">게임을 누르고 스페이스만 누르면 설명 → 3·2·1 → 게임 → 결과 → 순위까지 저절로 넘어갑니다.</p>
+    <div class="grid3">
+      <div class="card"><div class="n">64</div><h3>미니게임</h3><p>순발력·두뇌·눈썰미·타이밍·성경·폰 센서 여섯 갈래. 연타 경주, 숫자 순서, 다른 색 찾기, 초성 퀴즈…</p></div>
+      <div class="card"><div class="n">8</div><h3>3D 올림픽</h3><p>100m 달리기, 수영, 멀리뛰기 같은 경기를 큰 화면 3D 무대에서 팀 선수가 직접 뜁니다.</p></div>
+      <div class="card"><div class="n">4</div><h3>성경 퀴즈</h3><p>OX · 성경 인물 · 초성 · 성경 퀴즈 100. 직접 퀴즈를 만들 수도 있습니다.</p></div>
+      <div class="card"><h3>🏆 3D 시상식 · 순위</h3><p>꼴찌부터 한 팀씩 공개, 1등 때 왕관과 불꽃놀이. 점수는 꺼도 그대로 남습니다.</p></div>
+      <div class="card"><h3>🎡 경품 돌림판</h3><p>참가자 이름을 불러와 돌리고, 팀 점수를 손으로 더하거나 뺄 수 있습니다.</p></div>
+      <div class="card"><h3>🌐 한국어 · English · ພາສາລາວ</h3><p>진행 화면 언어를 한 번에 바꾸고, 폰마다 자기 언어를 따로 고를 수도 있습니다.</p></div>
+    </div>
+    <div class="shots" style="margin-top:22px">
+      <figure><img loading="lazy" src="img/h_play.jpg" alt=""><figcaption>게임 결과 — 그 게임에 나온 팀이 3D 시상대에 섭니다</figcaption></figure>
+      <figure><img loading="lazy" src="img/h_oly_play.jpg" alt=""><figcaption>3D 올림픽 — 멀리뛰기</figcaption></figure>
+      <figure><img loading="lazy" src="img/h_quiz_reveal.jpg" alt=""><figcaption>성경 퀴즈 — 정답과 팀별 정답률·개인 순위</figcaption></figure>
+      <figure><img loading="lazy" src="img/h_podium.jpg" alt=""><figcaption>마지막 시상식</figcaption></figure>
+    </div>
+    <div class="phones">
+      <figure><img loading="lazy" src="img/p_join.jpg" alt="">QR 찍고 팀 고르기</figure>
+      <figure><img loading="lazy" src="img/p_play.jpg" alt="">게임 결과</figure>
+      <figure><img loading="lazy" src="img/p_quiz_q.jpg" alt="">퀴즈 답하기</figure>
+      <figure><img loading="lazy" src="img/p_oly_play.jpg" alt="">올림픽 조종</figure>
+      <figure><img loading="lazy" src="img/p_lobby_lo.jpg" alt="">라오스어 화면</figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>준비물은 <span class="em">이것뿐</span></h2>
+    <div class="grid3">
+      <div class="card"><h3>💻 컴퓨터 한 대</h3><p>맥 또는 윈도우 10·11. TV나 빔프로젝터에 연결합니다.</p></div>
+      <div class="card"><h3>📶 같은 와이파이</h3><p>컴퓨터와 참가자 폰이 같은 와이파이에 있으면 인터넷이 없어도 됩니다.</p></div>
+      <div class="card"><h3>🟩 Node.js (무료)</h3><p>처음 한 번만 설치합니다. 없으면 프로그램이 설치 페이지를 열어 줍니다.</p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>설치 <span class="em">방법</span></h2>
+    <div class="tabs"><button class="on" data-os="mac">맥</button><button data-os="win">윈도우</button></div>
+    <div class="os" id="os-mac">
+      <div class="steps">
+        <div class="step"><div><b>맥용 zip 받기</b><span>위의 <b>맥용 받기</b>를 누르면 다운로드 폴더에 들어옵니다.</span></div></div>
+        <div class="step"><div><b>압축 풀고 [문서] 폴더로 옮기기</b><span>zip을 두 번 누르면 <b>라온게임천국</b> 폴더가 나옵니다. 폴더를 통째로 [문서]로 옮겨 주세요.</span></div></div>
+        <div class="step"><div><b>‘라온 게임 천국’ 앱 두 번 누르기</b><span>처음에 열 수 없다고 나오면 앱을 <b>오른쪽 클릭 → 열기 → 열기</b>. 그래도 막히면 <b>시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기</b>.</span></div></div>
+        <div class="step"><div><b>Node.js 설치 (처음 한 번)</b><span>없으면 설치 페이지가 열립니다. <b>macOS 설치 프로그램(.pkg)</b>을 받아 설치하고 앱을 다시 누르세요.</span></div></div>
+        <div class="step"><div><b>진행 화면이 열리면 끝</b><span>큰 화면의 QR을 폰으로 찍으면 됩니다. 끌 때는 앱을 다시 누르고 <b>[게임 끄기]</b>.</span></div></div>
+      </div>
+    </div>
+    <div class="os" id="os-win" hidden>
+      <div class="steps">
+        <div class="step"><div><b>윈도우용 zip 받기</b><span>위의 <b>윈도우용 받기</b>를 누릅니다.</span></div></div>
+        <div class="step"><div><b>모두 압축 풀기</b><span>zip을 오른쪽 클릭 → <b>모두 압축 풀기</b>. <b>RaonGameHeaven</b> 폴더를 [문서]에 둡니다.</span></div></div>
+        <div class="step"><div><b>Start.bat 두 번 누르기</b><span>파란 ‘PC 보호’ 창이 나오면 <b>추가 정보 → 실행</b>.</span></div></div>
+        <div class="step"><div><b>Node.js 설치 (처음 한 번)</b><span>없으면 설치 페이지가 열립니다. <b>Windows 설치 프로그램(.msi)</b>을 받아 설치하고 Start.bat을 다시 누르세요.</span></div></div>
+        <div class="step"><div><b>방화벽 허용</b><span>방화벽 창이 나오면 <b>개인 네트워크</b>에 체크하고 <b>허용</b>. 그래야 폰이 들어옵니다.</span></div></div>
+        <div class="step"><div><b>진행 화면이 열리면 끝</b><span>게임하는 동안 검은 창은 닫지 마세요. 끌 때는 그 창을 닫습니다.</span></div></div>
+      </div>
+      <p class="tip">윈도우판은 맥에서 만든 꾸러미입니다. 실제 윈도우 PC에서 안 되는 곳이 있으면 아래 카카오 오픈채팅으로 알려 주세요.</p>
+    </div>
+    <p class="tip">📱 흔들기·기울이기 게임 2종은 인터넷 주소(https)가 있어야 열립니다. <b>cloudflared</b>를 설치하면 켤 때 저절로 주소를 받습니다(맥: <kbd>brew install cloudflared</kbd> · 윈도우: <kbd>winget install Cloudflare.cloudflared</kbd>). 없어도 나머지 게임은 같은 와이파이로 모두 됩니다.</p>
+  </section>
+
+  <section id="support">
+    <div class="grid3" style="grid-template-columns:1fr">
+      <div class="card" style="text-align:center">
+        <h3>💬 궁금한 점은 카카오 오픈채팅으로</h3>
+        <p>쓰시다가 안 되는 것이 있거나, 이런 게임이 있었으면 좋겠다는 생각이 드시면 언제든 알려 주세요.</p>
+        <p style="margin-top:12px"><a class="btn kakao" href="https://open.kakao.com/o/ghZQNlXi" target="_blank" rel="noopener">💬 카카오 오픈채팅으로 연락하기</a></p>
+      </div>
+      <div class="card support">
+        <h3>🤝 라온 게임 천국은 자율 후원으로 운영됩니다</h3>
+        <p>후원은 부담 갖지 않으셔도 됩니다. 무료로 쓰셔도 괜찮습니다.</p>
+        <div class="acct"><span>카카오뱅크 <b>3333-01-9034483</b> (이광복)</span><button type="button" class="small" id="copyAcct">계좌번호 복사</button></div>
+        <p style="margin-top:16px">주변에 많은 분들이 사용하시고, 필요한 교회에 소개해 주세요 🙏</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>만든 사람: <b>쉬운목사 이광복</b> · 무료로 나눕니다</p>
+    <p>게임 음악은 프로그램이 그 자리에서 연주하는 소리라 저작권 걱정이 없습니다.</p>
+    <p><a href="https://github.com/raon-easypaster/raon-game-heaven/releases">지난 버전·바뀐 내용</a> · <a href="https://open.kakao.com/o/ghZQNlXi">카카오 오픈채팅</a> · <a href="https://github.com/raon-easypaster/raon-game-heaven">소스 코드</a></p>
+  </footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // 들어온 컴퓨터에 맞는 단추를 앞에, 휴대폰이면 안내
+  (function () {
+    const ua = navigator.userAgent || '';
+    const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const win = /Win/i.test(plat) || /Windows/i.test(ua);
+    if (win) { $('btnWin').classList.add('main'); $('btnMac').classList.remove('main'); $('dl').prepend($('btnWin')); showOs('win'); }
+    if (mobile) {
+      $('mobileNote').style.display = 'block';
+      $('copyLink').onclick = () => navigator.clipboard?.writeText(location.href.split('#')[0]).then(() => ($('copyLink').textContent = '복사했습니다 — 카톡으로 보내 두세요'));
+    }
+  })();
+  function showOs(os) {
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.os === os));
+    $('os-mac').hidden = os !== 'mac'; $('os-win').hidden = os !== 'win';
+  }
+  document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => showOs(b.dataset.os)));
+  // 후원 계좌번호 복사 (숫자만)
+  $('copyAcct').onclick = (e) => {
+    const no = '3333019034483';
+    (navigator.clipboard ? navigator.clipboard.writeText(no) : Promise.reject()).then(() => (e.target.textContent = '복사했습니다'), () => prompt('계좌번호', no));
+  };
+  // 최신 버전 정보 — 실패해도 위 고정 링크는 그대로 동작
+  fetch('https://api.github.com/repos/raon-easypaster/raon-game-heaven/releases/latest')
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((rel) => {
+      const mb = (n) => Math.round(n / 1048576) + 'MB';
+      const find = (re) => (rel.assets || []).find((a) => re.test(a.name));
+      const m = find(/mac\.zip$/i), w = find(/windows\.zip$/i);
+      if (m) document.querySelector('#btnMac small').textContent = `애플 칩 · 인텔 맥 · ${mb(m.size)}`;
+      if (w) document.querySelector('#btnWin small').textContent = `윈도우 10 · 11 · ${mb(w.size)}`;
+      const d = (rel.published_at || '').slice(0, 10);
+      $('ver').textContent = `최신 ${rel.tag_name}${d ? ' · ' + d : ''} · 회원 가입 없이 무료`;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>

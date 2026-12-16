@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>라온 게임 천국 · 경품 돌림판</title>
+<link rel="stylesheet" href="/host.css">
+<style>
+  body { overflow: auto; }
+  .wrap { display: grid; grid-template-columns: 1fr minmax(300px, 26vw); gap: 2.4vw; height: calc(100vh - 70px); padding: 1vh 3vw 2vh; }
+  .stagew { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  canvas#wheel { width: min(100%, 82vh); aspect-ratio: 1; filter: drop-shadow(0 20px 50px rgba(0,0,0,.5)); }
+  .pointer { position: absolute; top: calc(50% - min(50%, 41vh) - 10px); left: 50%; transform: translateX(-50%); width: 0; height: 0;
+    border-left: 26px solid transparent; border-right: 26px solid transparent; border-top: 52px solid var(--gold); filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); z-index: 2; }
+  .spin { position: absolute; width: 18%; aspect-ratio: 1; border-radius: 50%; border: 6px solid #fff; background: var(--gold); color: #1d1a10;
+    font: inherit; font-weight: 900; font-size: clamp(16px, 2vw, 34px); cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+  .spin:disabled { opacity: .7; cursor: default; }
+  .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  textarea { flex: 1; min-height: 160px; font: inherit; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); resize: none; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tools input[type=number] { width: 5em; font: inherit; padding: 6px; border-radius: 8px; }
+  .chk { display: flex; gap: 8px; align-items: center; color: var(--muted); font-weight: 700; }
+  .wins { max-height: 22vh; overflow: auto; margin: 0; padding-left: 1.4em; color: var(--gold); font-weight: 800; font-size: 18px; }
+  .count { color: var(--muted); }
+  #winner { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 20; cursor: pointer; }
+  #winner.on { display: flex; }
+  #winner .wl { color: var(--muted); font-size: clamp(20px, 2.4vw, 40px); font-weight: 800; }
+  #winner .wn { font-size: clamp(60px, 10vw, 200px); font-weight: 900; color: var(--gold); animation: pulse .8s; text-align: center; word-break: keep-all; padding: 0 4vw; }
+  .score-box { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,.04); }
+  .score-box h3 { margin: 0 0 8px; font-size: 17px; }
+  .tsel { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .tb { font: inherit; font-weight: 800; font-size: 14px; color: #fff; border: 2px solid transparent; border-radius: 10px; padding: 6px 4px; cursor: pointer;
+    background: color-mix(in srgb, var(--c) 35%, transparent); display: flex; justify-content: space-between; gap: 4px; }
+  .tb.on { border-color: #fff; background: var(--c); }
+  .tb small { opacity: .85; font-weight: 700; }
+  .pts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .pts button { font: inherit; font-weight: 900; padding: 6px 10px; border-radius: 10px; border: 0; cursor: pointer; background: var(--gold); color: #1d1a10; }
+  .pts button.neg { background: #475569; color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #16a34a; color: #fff; font-weight: 900; font-size: 22px;
+    padding: 12px 26px; border-radius: 30px; z-index: 40; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  #winner .give { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: default; }
+  #winner .give .wl { font-size: clamp(16px, 1.6vw, 26px); }
+  #winner .give .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 80vw; }
+  #winner .give button { font: inherit; font-weight: 900; font-size: clamp(16px, 1.6vw, 26px); padding: 10px 18px; border-radius: 14px; border: 0; cursor: pointer;
+    color: #fff; background: var(--c, var(--gold)); }
+  #winner .give button.done { opacity: .35; pointer-events: none; }
+</style>
+<script src="/i18n.js" data-role="host"></script>
+</head>
+<body>
+<header id="top"><div class="brand"><span class="logo">✦</span> 라온 <b>게임 천국</b> · 🎡 경품 돌림판</div><div class="count" id="cnt"></div></header>
+<div class="wrap">
+  <div class="stagew">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="1000" height="1000"></canvas>
+    <button class="spin" id="spin">돌리기</button>
+  </div>
+  <div class="side">
+    <h2 style="margin:0">추첨 명단 <small style="font-weight:500">(한 줄에 하나)</small></h2>
+    <textarea id="list" placeholder="이름을 한 줄에 하나씩 적어 주세요"></textarea>
+    <div class="tools">
+      <button class="btn sm" id="fromPlayers">참가자 이름 불러오기</button>
+      <button class="btn sm" id="fromTeams">팀 이름</button>
+      <span class="chk">1 ~ <input type="number" id="numN" min="2" max="500" value="30"> <button class="btn sm" id="fromNum">번호 만들기</button></span>
+    </div>
+    <label class="chk"><input type="checkbox" id="remove" checked> 당첨된 사람은 명단에서 빼기</label>
+    <h2 style="margin:6px 0 0">당첨자</h2>
+    <ol class="wins" id="wins"></ol>
+    <div class="score-box">
+      <h3>🏆 팀 점수 더하기 <span class="count" id="conn"></span></h3>
+      <div class="tsel" id="tsel"></div>
+      <div class="pts" id="pts">
+        <button data-d="1">+1</button><button data-d="3">+3</button><button data-d="5">+5</button><button data-d="10">+10</button><button class="neg" data-d="-1">−1</button>
+      </div>
+    </div>
+    <div class="tools"><button class="btn sm" id="fromPoints">🎁 점수 돌림판 (+1 ~ +10점)</button></div>
+  </div>
+</div>
+<div id="winner"><div class="wl">🎉 당첨! 🎉</div><div class="wn" id="wn"></div><div class="give" id="give"></div><div class="wl" style="font-size:16px;margin-top:20px">빈 곳을 누르면 닫혀요</div></div><div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+<script src="/shared.js"></script>
+<script src="/common.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const cv = $('#wheel'), ctx = cv.getContext('2d');
+const COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#eab308'];
+let rot = 0, spinning = false;
+const SAVE = 'raon_wheel_list';
+$('#list').value = localStorage.getItem(SAVE) || '';
+
+function entries() { return $('#list').value.split('\n').map((s) => s.trim()).filter(Boolean); }
+
+function draw() {
+  const E = entries(), n = E.length, R = 480, C = 500;
+  ctx.clearRect(0, 0, 1000, 1000);
+  $('#cnt').textContent = `명단 ${n}명`;
+  if (!n) {
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a3acd0'; ctx.font = '700 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('명단을 넣어 주세요', C, C + 150);
+    return;
+  }
+  const a = (Math.PI * 2) / n;
+  for (let i = 0; i < n; i++) {
+    const s = rot + i * a - Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(C, C); ctx.arc(C, C, R, s, s + a); ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length] + (n % COLORS.length === 1 && i === n - 1 ? 'cc' : '');
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(C, C); ctx.rotate(s + a / 2);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const fs = Math.max(14, Math.min(46, (a * R) * 0.55));
+    ctx.font = `800 ${fs}px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 4;
+    const label = E[i].length > 10 ? E[i].slice(0, 10) + '…' : E[i];
+    ctx.fillText(label, R - 28, 0);
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2); ctx.lineWidth = 14; ctx.strokeStyle = '#fff'; ctx.stroke();
+}
+
+function indexAtPointer(n) {
+  const a = (Math.PI * 2) / n;
+  const t = ((-rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return Math.floor(t / a) % n;
+}
+
+$('#spin').onclick = () => {
+  const E = entries();
+  if (spinning || E.length < 2) { if (E.length < 2) alert('명단이 2명 이상 있어야 돌릴 수 있어요'); return; }
+  spinning = true; $('#spin').disabled = true;
+  const n = E.length, a = (Math.PI * 2) / n;
+  const w = Math.floor(Math.random() * n);
+  const target = -((w + 0.15 + Math.random() * 0.7) * a);
+  const delta = (((target - rot) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const from = rot, to = rot + Math.PI * 2 * 7 + delta, dur = 6000, t0 = performance.now();
+  let lastIdx = indexAtPointer(n);
+  (function f(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+    rot = from + (to - from) * e; draw();
+    const idx = indexAtPointer(n);
+    if (idx !== lastIdx) { lastIdx = idx; beep(1200, 0.03, 'square', 0.08); }
+    if (p < 1) return requestAnimationFrame(f);
+    rot = rot % (Math.PI * 2);
+    finish(E[indexAtPointer(n)]);
+  })(t0);
+};
+
+// ---- 진행 서버와 연결: 팀 점수를 더할 수 있게 ----
+let ST = null, selTeam = 0;
+const net = connect((m) => { if (m.t === 'state') { ST = m; paintTeams(); } }, () => ({ t: 'hello', role: 'host' }),
+  (ok) => { $('#conn').textContent = ok ? '' : '(연결 끊김)'; });
+function teams() { return ST ? ST.teams : []; }
+function paintTeams() {
+  $('#tsel').innerHTML = teams().map((t) =>
+    `<button class="tb ${t.i === selTeam ? 'on' : ''}" data-t="${t.i}" style="--c:${t.color}"><span>${t.icon} ${esc(t.name)}</span><small>${t.total}</small></button>`).join('');
+}
+$('#tsel').onclick = (e) => { const b = e.target.closest('.tb'); if (!b) return; selTeam = Number(b.dataset.t); paintTeams(); };
+$('#pts').onclick = (e) => { const b = e.target.closest('button'); if (b) give(selTeam, Number(b.dataset.d)); };
+let toastT = null;
+function give(team, delta) {
+  const t = teams().find((x) => x.i === team);
+  if (!t || !delta) return;
+  net.send({ t: 'cmd', action: 'adjust', team, delta });
+  $('#toast').textContent = `${t.icon} ${t.name}팀 ${delta > 0 ? '+' : ''}${delta}점`;
+  $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('on'), 1600);
+  beep(delta > 0 ? 880 : 300, 0.15);
+}
+// 당첨 결과에 맞춰 점수 주기 버튼: '+5점' 이 나오면 팀 고르기, 팀 이름이 나오면 점수 고르기
+function giveButtons(name) {
+  const g = $('#give'); g.innerHTML = '';
+  if (!teams().length) return;
+  const pm = /^([+-]?\d{1,3})\s*점$/.exec(name);
+  const tm = teams().find((t) => name === t.name || name === t.name + '팀');
+  const add = (label, color, fn) => {
+    const b = document.createElement('button'); b.textContent = label; if (color) b.style.setProperty('--c', color);
+    b.onclick = (e) => { e.stopPropagation(); fn(); b.classList.add('done'); };
+    return b;
+  };
+  const head = document.createElement('div'); head.className = 'wl';
+  const row = document.createElement('div'); row.className = 'row';
+  if (pm) {
+    const d = Number(pm[1]);
+    head.textContent = `${d > 0 ? '+' : ''}${d}점을 받을 팀을 누르세요`;
+    teams().forEach((t) => row.appendChild(add(`${t.icon} ${t.name}`, t.color, () => give(t.i, d))));
+  } else if (tm) {
+    head.textContent = `${tm.name}팀에 점수 주기`;
+    [1, 3, 5, 10].forEach((d) => row.appendChild(add(`+${d}점`, tm.color, () => give(tm.i, d))));
+  } else return;
+  g.append(head, row);
+}
+$('#give').onclick = (e) => e.stopPropagation();
+
+function finish(name) {
+  spinning = false; $('#spin').disabled = false;
+  $('#wn').textContent = name;
+  giveButtons(name);
+  $('#winner').classList.add('on');
+  const li = document.createElement('li'); li.textContent = name; $('#wins').appendChild(li);
+  fanfare(); confetti();
+  if ($('#remove').checked) {
+    const E = entries(), i = E.indexOf(name);
+    if (i >= 0) { E.splice(i, 1); $('#list').value = E.join('\n'); saveList(); }
+  }
+}
+$('#winner').onclick = () => { $('#winner').classList.remove('on'); draw(); };
+
+function saveList() { localStorage.setItem(SAVE, $('#list').value); draw(); }
+$('#list').addEventListener('input', saveList);
+
+$('#fromPlayers').onclick = async () => {
+  const r = await fetch('/api/players').then((x) => x.json()).catch(() => []);
+  const names = r.map((p, i) => p.name ? p.name : `${p.team}팀 참가자${i + 1}`);
+  if (!names.length) return alert('아직 들어온 참가자가 없어요');
+  $('#list').value = names.join('\n'); saveList();
+};
+$('#fromTeams').onclick = () => { $('#list').value = (teams().length ? teams() : SHARED.TEAMS).map((t) => t.name + '팀').join('\n'); saveList(); };
+$('#fromPoints').onclick = () => {
+  $('#remove').checked = false;
+  $('#list').value = ['+1점', '+2점', '+3점', '+5점', '+1점', '+2점', '+10점', '+3점', '꽝', '+5점'].join('\n'); saveList();
+};
+$('#fromNum').onclick = () => {
+  const n = Math.max(2, Math.min(500, Number($('#numN').value) || 30));
+  $('#list').value = Array.from({ length: n }, (_, i) => `${i + 1}번`).join('\n'); saveList();
+};
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if ($('#winner').classList.contains('on')) $('#winner').click(); else $('#spin').click(); }
+});
+
+function confetti() {
+  const c = $('#fx'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffcc4d', '#ff6b6b', '#7c9cff', '#4ade80', '#f472b6', '#ffffff'];
+  const P = Array.from({ length: 200 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: 5 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, col: cols[(Math.random() * cols.length) | 0] }));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.col; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }
+    if (t - t0 < 6000) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+draw();
+</script>
+</body>
+</html>
