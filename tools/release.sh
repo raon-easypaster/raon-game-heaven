@@ -51,7 +51,7 @@ BODY="$(mktemp)"
   echo "이미 쓰고 계시면 진행 화면에 뜨는 **[지금 업데이트]** 를 누르면 됩니다 (v1.1.0 부터). 자료는 그대로 남습니다."
 } > "$BODY"
 git add -A
-git commit -m "v$VER"
+git commit -m "v$VER" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push
 gh release create "v$VER" release/RaonGameHeaven-mac.zip release/RaonGameHeaven-windows.zip release/RaonGameHeaven-update.rgu release/SHA256SUMS.txt release/SHA256SUMS.txt.sig \
   --title "라온 게임 천국 v$VER" --notes-file "$BODY"
