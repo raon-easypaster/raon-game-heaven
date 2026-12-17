@@ -55,6 +55,7 @@ const net = connect(onMsg, () => ({ t: 'hello', role: 'player', pid }), (ok) => 
 function onMsg(m) {
   if (m.t !== 'state') return;
   offset = m.now - Date.now();
+  if (S && S.boot && m.boot && S.boot !== m.boot) return location.reload();   // 게임이 새 버전으로 다시 켜짐 → 새 화면으로
   S = m;
   I18N.follow(S.lang || 'ko');
   render();

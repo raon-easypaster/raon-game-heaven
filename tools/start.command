@@ -31,4 +31,11 @@ echo "  ✅ 라온 게임 천국이 켜졌어요. 게임하는 동안 이 창을
 echo "     끌 때는 이 창을 닫으면 됩니다."
 echo ""
 (sleep 1.5; open "http://localhost:4800/") &
-node server.js
+# 끝 코드 75 = 자동 업데이트 뒤 다시 켜 달라는 뜻 → 이 창에서 곧바로 다시 켬
+export RAON_LAUNCHER_LOOP=1
+while :; do
+  node server.js
+  c=$?
+  [ $c -eq 75 ] || exit $c
+  echo "  🔄 새 버전으로 다시 켜는 중…"
+done

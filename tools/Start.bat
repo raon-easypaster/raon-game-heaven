@@ -41,7 +41,14 @@ echo    To stop the game, close this window.
 echo   ==============================================
 echo.
 start "" cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:4800/"
+rem exit code 75 = restart after an automatic update
+set RAON_LAUNCHER_LOOP=1
+:run
 node server.js
+if "%errorlevel%"=="75" (
+  echo   Updated. Restarting with the new version...
+  goto run
+)
 echo.
 echo The game server stopped.
 pause

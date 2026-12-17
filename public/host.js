@@ -13,6 +13,7 @@ function onMsg(m) {
   if (m.t !== 'state') return;
   offset = m.now - Date.now();
   const prev = S;
+  if (prev && prev.boot && m.boot && prev.boot !== m.boot) return location.reload();   // 새 버전으로 다시 켜짐 → 새 화면으로
   S = m;
   I18N.follow(S.lang || 'ko', true);
   if (prev && prev.phase !== S.phase) {
@@ -539,6 +540,10 @@ function openSettings() {
       <button class="btn" id="rnm">팀 이름·캐릭터 처음대로 (성경 인물)</button>
       <h3>점수 직접 고치기</h3>
       <div class="adj" id="adj"></div>
+      <h3>업데이트</h3>
+      <label class="row"><span><input type="checkbox" id="uck" ${S.updateCheck !== false ? 'checked' : ''}> 새 버전이 나오면 알려 주기</span></label>
+      <div class="row upd-row"><span class="muted" translate="no">v${esc(S.version || '')}</span><span style="flex:1"></span><button class="btn sm" id="ucn">🔔 새 버전 확인</button></div>
+      <small class="muted" id="ucm"></small>
       <div class="danger">
         <button class="btn" id="rs">점수 모두 지우기</button>
         <button class="btn" id="rp">참가자 모두 내보내기</button>
@@ -555,6 +560,15 @@ function openSettings() {
     if (b) cmd('adjust', { team: Number(b.dataset.t), delta: Number(b.dataset.d) });
   };
   $('#ar').onchange = (e) => cmd('allowRename', { on: e.target.checked });
+  $('#uck').onchange = (e) => { cmd('updateCheck', { on: e.target.checked }); if (!e.target.checked) { UPD.info = null; paintBell(); } };
+  $('#ucn').onclick = async () => {
+    $('#ucm').textContent = '확인하는 중…';
+    const u = await checkUpdate(true);
+    if (!u) $('#ucm').textContent = '확인하지 못했어요. 인터넷 연결을 확인해 주세요.';
+    else if (u.off) $('#ucm').textContent = '새 버전 알림이 꺼져 있어요.';
+    else if (u.newer) openUpdate();
+    else $('#ucm').textContent = u.latest ? '지금 버전이 가장 새것이에요.' : '확인하지 못했어요. 인터넷 연결을 확인해 주세요.';
+  };
   $('#lg').onchange = (e) => cmd('setLang', { lang: e.target.value });
   $('#tnm').onchange = (e) => { const i = e.target.closest('input[data-t]'); if (i) cmd('teamName', { team: Number(i.dataset.t), name: i.value }); };
   $('#rnm').onclick = () => { if (confirm('모든 팀 이름과 캐릭터를 처음(성경 인물)으로 되돌릴까요?')) { cmd('resetNames'); setTimeout(() => { if (!m.hidden) openSettings(); }, 300); } };

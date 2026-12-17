@@ -34,7 +34,8 @@ on run
 		display dialog "필요한 부품을 설치하지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요." buttons {"확인"} default button 1 with title appTitle with icon stop
 		return
 	end try
-	do shell script envPath & "cd " & quoted form of gameDir & " && nohup node server.js > data/server.log 2>&1 < /dev/null &"
+	-- 끝 코드 75 = 자동 업데이트 뒤 다시 켜 달라는 뜻 → 곧바로 다시 켬 (같은 기록 파일에 이어 씀)
+	do shell script envPath & "cd " & quoted form of gameDir & " && RAON_LAUNCHER_LOOP=1 nohup /bin/sh -c 'while :; do node server.js; c=$?; [ $c -eq 75 ] || exit $c; done' > data/server.log 2>&1 < /dev/null &"
 	display notification "게임 서버를 켜는 중이에요…" with title appTitle
 	repeat 40 times
 		if portPid() is not "" then exit repeat

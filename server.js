@@ -1,5 +1,16 @@
 'use strict';
 // 라온 게임 천국 — 노트북 한 대가 서버가 되고, 참가자 폰은 같은 와이파이로 접속한다.
+
+// 자동 업데이트로 받아 둔 새 프로그램이 있으면 그것을 실행 (게임 폴더 안 파일은 그대로, data/app-update)
+if (!process.env.RAON_BUNDLE_DIR) {
+  process.env.RAON_BUNDLE_DIR = __dirname;
+  const updater = require('./lib/updater');
+  const next = updater.pick(__dirname);
+  if (next) {
+    try { require(next); return; }   // eslint-disable-line no-unreachable
+    catch (e) { console.error('받아 둔 새 버전을 켜지 못해 게임 폴더에 든 버전으로 켭니다:', e); updater.markBad(next, e); }
+  }
+}
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -9,8 +20,10 @@ const QRCode = require('qrcode');
 const { GAMES, TEAMS, POINTS, CHARS, LOOKS, isQuiz } = require('./public/shared.js');
 
 const PORT = Number(process.env.PORT) || 4800;
-const PUB = path.join(__dirname, 'public');
-const SAVE_DIR = path.join(__dirname, 'data');
+const updater = require('./lib/updater');
+const HOME = updater.home();                  // 게임 폴더 (자료는 늘 여기: data·quizzes)
+const PUB = path.join(__dirname, 'public');   // 프로그램 (업데이트로 받은 새 버전이면 그쪽 것)
+const SAVE_DIR = updater.dataDir();
 const SAVE_FILE = path.join(SAVE_DIR, 'state.json');
 
 function lanIP() {
@@ -37,7 +50,7 @@ function findCloudflared() {
   const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map((d) => path.join(d, 'cloudflared', exe));
   const onPath = (process.env.PATH || '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe));
   // 게임 폴더 안 → 맥 홈브루 → 윈도우 Program Files → PATH 순서로 찾는다
-  for (const p of [path.join(__dirname, exe), '/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared', ...pf, ...onPath]) {
+  for (const p of [path.join(HOME, exe), '/opt/homebrew/bin/cloudflared', '/usr/local/bin/cloudflared', ...pf, ...onPath]) {
     try { if (fs.statSync(p).isFile()) return p; } catch { /* 없음 */ }
   }
   return null;
@@ -155,6 +168,10 @@ try {
 } catch { /* 처음 실행 */ }
 
 let saveTimer = null;
+function saveNow() {   // 기다리던 저장을 바로 씀 (업데이트로 다시 켜기 전에)
+  clearTimeout(saveTimer);
+  try { fs.mkdirSync(SAVE_DIR, { recursive: true }); fs.writeFileSync(SAVE_FILE, JSON.stringify(S)); } catch (e) { console.error('저장하지 못함:', e.message); }
+}
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -237,7 +254,12 @@ function shuffle(a) {
 // 문제: OX     { "type":"ox",     "q":"...", "a":"O"|"X", "note":"..." }
 //       4지선다 { "type":"choice", "q":"...", "choices":["가","나","다","라"], "a":"정답 글자", "note":"..." }
 //       단답형  { "type":"text",   "q":"...", "a":"정답", "alts":["다른 정답"], "note":"..." }
-const QUIZ_DIR = path.join(__dirname, 'quizzes');
+// 퀴즈는 두 곳: 게임 폴더/quizzes(진행 화면에서 만든 것·처음 깔 때 든 것) + 프로그램에 든 기본 퀴즈(업데이트로 새로 들어옴)
+// 같은 이름이면 진행 화면에서 고친(saved) 것이 이기고, 아니면 프로그램에 든 새 것이 이긴다. 지운 기본 퀴즈는 _hidden.json 에 적어 둔다
+const QUIZ_DIR = path.join(HOME, 'quizzes');
+const APP_QUIZ_DIR = path.join(__dirname, 'quizzes');
+const HIDDEN_FILE = path.join(QUIZ_DIR, '_hidden.json');
+const hiddenSets = () => { try { const a = JSON.parse(fs.readFileSync(HIDDEN_FILE, 'utf8')); return new Set(Array.isArray(a) ? a : []); } catch { return new Set(); } };
 const SET_ID = /^[a-z0-9-]{1,40}$/;
 const normAns = (s) => String(s).normalize('NFC').replace(/[\s.,!?·'"]/g, '').toLowerCase();
 
@@ -264,15 +286,21 @@ function normalizeQuiz(x) {
   }
   return null;
 }
+const readJSON = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 function readSet(id) {
-  if (!SET_ID.test(id)) return null;
-  try { return { ...JSON.parse(fs.readFileSync(path.join(QUIZ_DIR, id + '.json'), 'utf8')), id }; } catch { return null; }
+  if (!SET_ID.test(id) || hiddenSets().has(id)) return null;
+  const user = readJSON(path.join(QUIZ_DIR, id + '.json'));
+  const app = APP_QUIZ_DIR === QUIZ_DIR ? null : readJSON(path.join(APP_QUIZ_DIR, id + '.json'));
+  const s = user && (user.saved || !app) ? user : app || user;
+  return s ? { ...s, id } : null;
 }
 function listSets() {
-  let files = [];
-  try { files = fs.readdirSync(QUIZ_DIR); } catch { return []; }
-  return files.filter((f) => f.endsWith('.json') && SET_ID.test(f.slice(0, -5)))
-    .map((f) => readSet(f.slice(0, -5))).filter(Boolean)
+  const ids = new Set();
+  for (const d of [QUIZ_DIR, APP_QUIZ_DIR]) {
+    try { for (const f of fs.readdirSync(d)) if (f.endsWith('.json') && SET_ID.test(f.slice(0, -5))) ids.add(f.slice(0, -5)); } catch { /* 없음 */ }
+  }
+  return [...ids]
+    .map((id) => readSet(id)).filter(Boolean)
     .map((s) => ({ id: s.id, title: s.title || '이름 없는 퀴즈', icon: s.icon || '📝', n: (s.questions || []).length, created: s.created || 0, typed: (s.questions || []).some((q) => q.type === 'text') }))
     .sort((a, b) => a.created - b.created);
 }
@@ -403,7 +431,7 @@ function publicState() {
       };
     }
   }
-  return { t: 'state', now: Date.now(), phase: S.phase, teams, game, podiumStep: S.podiumStep, rounds: S.history.length, online: online.size, joinUrl: JOIN_URL, lanUrl: LAN_URL, tunnelBusy, secure: JOIN_URL.startsWith('https://'), sets: SETS, allowRename: S.allowRename !== false, lang: S.lang || 'ko' };
+  return { t: 'state', now: Date.now(), phase: S.phase, teams, game, podiumStep: S.podiumStep, rounds: S.history.length, online: online.size, joinUrl: JOIN_URL, lanUrl: LAN_URL, tunnelBusy, secure: JOIN_URL.startsWith('https://'), sets: SETS, allowRename: S.allowRename !== false, lang: S.lang || 'ko', version: APP_VERSION, boot: BOOT, updateCheck: S.updateCheck !== false };
 }
 
 function sendTo(ws, base) {
@@ -504,6 +532,7 @@ function hostCmd(m) {
     case 'resetNames': S.names = []; S.icons = []; S.looks = []; S.cis = []; break;
     case 'removeTeam': if (S.phase === 'lobby' || S.phase === 'board') removeTeam(int(m.team)); break;   // 게임 중에는 못 지움
     case 'allowRename': S.allowRename = !!m.on; break;
+    case 'updateCheck': S.updateCheck = !!m.on; break;   // 새 버전 알림 켜기·끄기
     case 'setLang': if (['ko', 'en', 'lo'].includes(m.lang)) S.lang = m.lang; break;
     case 'podiumNext': if (S.phase === 'podium') S.podiumStep = Math.min(S.podiumStep + 1, S.teamCount); break;
     case 'adjust': {
@@ -605,7 +634,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon',
 };
-const HOST_ONLY = new Set(['host.html', 'wheel.html', 'host.js', 'maker.html', 'maker.js']);
+const HOST_ONLY = new Set(['host.html', 'wheel.html', 'host.js', 'maker.html', 'maker.js', 'update.js']);
 function sendJSON(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
@@ -637,6 +666,7 @@ async function setsApi(req, res, p) {
     const old = id ? readSet(id) : null;
     if (!id) id = 'q' + Date.now().toString(36);
     set.created = old ? old.created || 0 : Date.now();
+    set.saved = Date.now();   // 진행 화면에서 고친 것 (업데이트로 들어온 같은 이름의 기본 퀴즈보다 먼저)
     fs.mkdirSync(QUIZ_DIR, { recursive: true });
     fs.writeFileSync(path.join(QUIZ_DIR, id + '.json'), JSON.stringify(set, null, 2));
     SETS = listSets(); broadcast();
@@ -646,12 +676,115 @@ async function setsApi(req, res, p) {
     // 바로 지우지 않고 quizzes/_지운퀴즈 폴더로 옮긴다 (되살릴 수 있게)
     const trash = path.join(QUIZ_DIR, '_지운퀴즈');
     fs.mkdirSync(trash, { recursive: true });
-    fs.renameSync(path.join(QUIZ_DIR, sub[0] + '.json'), path.join(trash, `${sub[0]}-${Date.now()}.json`));
+    const own = path.join(QUIZ_DIR, sub[0] + '.json');
+    if (fs.existsSync(own)) fs.renameSync(own, path.join(trash, `${sub[0]}-${Date.now()}.json`));
+    if (APP_QUIZ_DIR !== QUIZ_DIR && fs.existsSync(path.join(APP_QUIZ_DIR, sub[0] + '.json')) || /-/.test(sub[0])) {
+      // 기본 퀴즈(프로그램에 든 것)는 지워도 업데이트 때 다시 들어오지 않게 적어 둔다
+      const h = hiddenSets(); h.add(sub[0]);
+      fs.writeFileSync(HIDDEN_FILE, JSON.stringify([...h]));
+    }
     SETS = listSets(); broadcast();
     return sendJSON(res, 200, { ok: true });
   }
   return sendJSON(res, 404, { error: '없는 요청' });
 }
+// ---------- 새 버전 알림·자동 설치 ----------
+// GitHub 배포에서 최신 버전 번호와 설명만 확인 (6시간에 한 번, 이쪽 정보는 보내지 않음)
+const APP_VERSION = require('./package.json').version;
+const BOOT = crypto.randomBytes(4).toString('hex');   // 켤 때마다 바뀜 → 열린 화면이 새 버전으로 다시 켜진 것을 알아채고 새로고침
+const DOWNLOAD_PAGE = 'https://raon-easypaster.github.io/raon-game-heaven/';
+const RELEASE_API = process.env.RAON_UPDATE_API || 'https://api.github.com/repos/raon-easypaster/raon-game-heaven/releases/latest';
+const upd = { at: 0, latest: null, notes: '', page: '', pkg: '', sums: '', sig: '', busy: false };
+// 배포 설명에서 '받기' 표 앞까지만 (무엇이 바뀌었는지)
+const releaseNotes = (body) => String(body || '').split(/\n#{2,3}\s*받기/)[0].replace(/^##\s*라온 게임 천국 v[\d.]+\s*\n/, '').trim().slice(0, 4000);
+// 받는 주소는 우리 깃허브 배포 파일만 (다른 곳으로 받지 않음)
+const okAsset = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'github.com' && x.pathname.startsWith('/raon-easypaster/raon-game-heaven/releases/download/'); } catch { return false; } };
+async function fetchRelease() {
+  const r = await fetch(RELEASE_API, { headers: { 'User-Agent': 'raon-game-heaven', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error('깃허브 응답 ' + r.status);
+  const j = await r.json();
+  const tag = String(j.tag_name || '').replace(/^v/, '');
+  if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(tag)) throw new Error('버전 번호를 읽지 못함');
+  const asset = (n) => ((j.assets || []).find((x) => x.name === n) || {}).browser_download_url || '';
+  const test = !!process.env.RAON_UPDATE_API;   // 자동 점검에서만 다른 주소 허용
+  const pick = (n) => { const u = asset(n); return u && (test || okAsset(u)) ? u : ''; };
+  Object.assign(upd, { latest: tag, notes: releaseNotes(j.body), page: String(j.html_url || ''), pkg: pick(updater.UPDATE_ASSET), sums: pick(updater.SUMS), sig: pick(updater.SUMS + '.sig') });
+}
+async function getBuf(url, max) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'raon-game-heaven' }, redirect: 'follow', signal: AbortSignal.timeout(10 * 60e3) });
+  if (!r.ok) throw new Error('받지 못했습니다 (' + r.status + ')');
+  const b = Buffer.from(await r.arrayBuffer());
+  if (b.length > max) throw new Error('파일이 너무 큽니다');
+  return b;
+}
+async function updateApi(req, res, p, url) {
+  if (p === '/api/update' && req.method === 'GET') {
+    if (S.updateCheck === false) return sendJSON(res, 200, { current: APP_VERSION, off: true });
+    if (Date.now() - upd.at > 6 * 3600e3 || (url.searchParams.get('now') === '1' && Date.now() - upd.at > 60e3)) {
+      upd.at = Date.now();
+      try { await fetchRelease(); } catch { upd.at = Date.now() - 6 * 3600e3 + 10 * 60e3; }   // 인터넷이 없으면 조용히 넘어감, 10분 뒤 다시
+    }
+    const newer = !!upd.latest && updater.isNewer(upd.latest, APP_VERSION);
+    return sendJSON(res, 200, { current: APP_VERSION, latest: upd.latest, newer, url: DOWNLOAD_PAGE,
+      notes: newer ? upd.notes : '', page: /^https:\/\/github\.com\//.test(upd.page) ? upd.page : '',
+      canInstall: newer && !!upd.pkg && !!upd.sums && !!upd.sig, installing: upd.busy });
+  }
+  // 지금 업데이트: 서명 확인 → 받기 → 확인값 대조 → 게임 폴더/data/app-update 에 풀기 → 다시 켜기
+  if (p === '/api/update/install' && req.method === 'POST' && req.headers['x-raon'] === '1') {
+    if (upd.busy) return sendJSON(res, 409, { error: '이미 업데이트하는 중이에요' });
+    if (!upd.latest || !updater.isNewer(upd.latest, APP_VERSION) || !upd.pkg || !upd.sums) return sendJSON(res, 400, { error: '설치할 새 버전이 없어요' });
+    if (!upd.sig) return sendJSON(res, 400, { error: '이 배포에는 서명이 없어 자동으로 설치하지 않아요. 받는 곳에서 새 게임 폴더를 받아 바꿔 넣으세요', manual: true });
+    upd.busy = true;
+    try {
+      const sums = (await getBuf(upd.sums, 64 * 1024)).toString('utf8');
+      const sig = (await getBuf(upd.sig, 4 * 1024)).toString('utf8');
+      // 서명부터 확인 (틀리면 큰 파일은 받지도 않음)
+      if (!updater.verifySig(sums, sig)) throw Object.assign(new Error('배포 파일의 서명이 맞지 않아 설치하지 않았어요. 받는 곳에서 새 게임 폴더를 받아 바꿔 넣으세요'), { manual: true });
+      if (!updater.sumFor(sums, updater.UPDATE_ASSET)) throw new Error('확인값(SHA256SUMS)에 업데이트 파일이 없어요');
+      const pkg = await getBuf(upd.pkg, 150 * 1024 * 1024);
+      saveNow();
+      const r = updater.install(pkg, { expectVersion: upd.latest, currentVersion: APP_VERSION, sums, sig });
+      sendJSON(res, 200, { ok: true, version: r.version });
+      setTimeout(restartSelf, 400);
+    } catch (e) {
+      upd.busy = false;
+      sendJSON(res, 500, { error: e.message, manual: !!e.manual });
+    }
+    return;
+  }
+  return sendJSON(res, 400, { error: '잘못된 요청' });
+}
+// 다시 켜기
+// - 시작 파일(앱·시작.command·Start.bat)로 켰으면: 저장하고 끝 코드 75로 꺼짐 → 시작 파일이 곧바로 다시 켬 (같은 창·같은 기록 파일)
+// - 그냥 node server.js 로 켰으면: 새 본체를 먼저 띄워 자료를 다 읽게 한 뒤(준비됨 신호) 지금 것을 끔
+function restartSelf() {
+  saveNow();
+  const bye = (code) => {
+    stopTunnel();
+    for (const c of wss.clients) { try { c.terminate(); } catch { /* 이미 끊김 */ } }
+    try { server.closeAllConnections && server.closeAllConnections(); } catch { /* 없음 */ }
+    server.close();
+    setTimeout(() => process.exit(code), 150);
+  };
+  if (process.env.RAON_LAUNCHER_LOOP === '1') return bye(75);
+  const { spawn } = require('child_process');
+  const dir = process.env.RAON_BUNDLE_DIR || __dirname;
+  const env = { ...process.env, RAON_RESTARTED: '1' };
+  delete env.RAON_BUNDLE_DIR;   // 새 본체가 받아 둔 버전을 다시 고르게
+  try {
+    if (process.platform === 'win32') {
+      spawn('cmd.exe', ['/c', 'start', '"Raon Game Heaven"', '/min', `"${process.execPath}"`, 'server.js'],
+        { cwd: dir, env, detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+      setTimeout(() => bye(0), 300);
+    } else {
+      const child = spawn(process.execPath, ['server.js'], { cwd: dir, env, detached: true, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+      const t = setTimeout(() => bye(0), 30000);   // 준비 신호가 안 와도 30초 뒤엔 넘겨 줌
+      child.on('message', (m) => { if (m === 'ready') { clearTimeout(t); child.disconnect(); child.unref(); bye(0); } });
+      child.on('exit', (code) => { clearTimeout(t); upd.busy = false; console.error('새 본체가 바로 꺼졌어요 (코드 ' + code + '). 지금 버전으로 계속합니다'); });
+    }
+  } catch (e) { upd.busy = false; console.error('다시 켜지 못했어요:', e); }
+}
+
 // 이 노트북에서 직접 연 것만 진행자로 본다.
 // 터널로 들어온 요청도 노트북 안에서 오는 것처럼 보이므로, 주소창 이름과 cloudflare 머리표로 한 번 더 가린다.
 const isLocal = (req) =>
@@ -686,6 +819,11 @@ const server = http.createServer(async (req, res) => {
     if (!local) return notFound(res);
     return setsApi(req, res, p).catch(() => sendJSON(res, 500, { error: '저장하지 못했어요' }));
   }
+  if (p === '/api/boot') return sendJSON(res, 200, { boot: BOOT, version: APP_VERSION });
+  if (p === '/api/update' || p === '/api/update/install') {
+    if (!local) return notFound(res);
+    return updateApi(req, res, p, url).catch((e) => sendJSON(res, 500, { error: e.message }));
+  }
   if (p === '/qr.svg') {
     const svg = await QRCode.toString(JOIN_URL, { type: 'svg', margin: 1, color: { dark: '#111827', light: '#ffffff' } });
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
@@ -707,6 +845,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 wss = new WebSocketServer({ server, path: '/ws' });
+wss.on('error', () => { /* 포트 오류는 아래 server.on('error') 에서 다룸 (업데이트 뒤 다시 켤 때 기다렸다 다시 열기) */ });
 wss.on('connection', (ws, req) => {
   ws.meta = { role: null, pid: null, local: isLocal(req), viaTunnel: !!(req.headers['cf-ray'] || req.headers['cf-connecting-ip']) };
   ws.isAlive = true;
@@ -736,6 +875,13 @@ setInterval(() => {
   }
 }, 15000);
 
+if (process.env.RAON_RESTARTED === '1' && process.send) { try { process.send('ready'); } catch { /* 앞 본체 없음 */ } }   // 자료를 다 읽었음 → 앞의 본체가 꺼져도 됨
+// 업데이트로 다시 켜질 때는 앞 본체가 포트를 놓을 때까지 잠깐 기다렸다가 연다
+let listenTries = 0;
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE' && process.env.RAON_RESTARTED === '1' && ++listenTries < 100) return setTimeout(() => server.listen(PORT), 300);
+  throw e;
+});
 server.listen(PORT, () => {
   console.log('');
   console.log('  🎮 라온 게임 천국이 켜졌어요');
